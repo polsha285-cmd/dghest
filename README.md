@@ -1,49 +1,64 @@
-# Sigma-Spy
-A complete Remote Spy with an incredible parser that captures Client receives and pushes with Actor support!
+# Rage Platform Architecture
 
-## Notices
-- Sigma Spy will have bugs, please report any bugs by opening an [issue](https://github.com/depthso/Sigma-Spy/issues) on Github
-- If you gave a suggestion, please post it in the [discussions](https://github.com/depthso/Sigma-Spy/discussions)
-- Please do not use Potassium in games with Actors as Potassium's crude implimentations break
+A complete TypeScript client-server architecture inspired by RageMP/FiveM-style multiplayer platforms. The repository is organized as an npm workspace with a Master Server API, an Electron + React launcher client, and a dedicated game-server emulator.
 
-## Loadstring
-```lua
---// Sigma Spy @depso
-loadstring(game:HttpGet("Main.lua"), "Sigma Spy")()
+## Project tree
+
+```text
+apps/
+  master-server/       Express + Prisma API, auth, server discovery, admin CRUD
+  client/              Electron + React + Tailwind launcher UI
+  dedicated-server/    Dedicated instance emulator that sends heartbeats
 ```
 
-## Features ⚡
-- **Actors** support
-- **__index** and __namecall support
-- **Decompile** large scripts
-- **Block** remotes from firing
-- **Spoof** return values _(Return spoofs.lua)_
-- **Keybinds** for toggling options
-- Argument values for log titles
-- Wide range of supported data types
-- Logging client recieves _(e.g **OnClientEvent**)_
-- Variable compression in the parser
-- Remote stacking _(optional)_
+## Stack
 
-## Gallery
-<table>
-	<tr>
-		<td>
-			<img src="https://github.com/user-attachments/assets/ff4f9de3-a70c-4d5c-a94f-6ba6b58d2534">
-      Parser output example
-		</td>
-    <td width="58%">
-			<img src="https://github.com/user-attachments/assets/df3cc601-0018-46e8-b550-07faf3256dda">
-      UI preview
-		</td>
-	</tr>
-</table>
+- **Master Server:** Node.js, TypeScript, Express, Prisma ORM, SQLite by default.
+- **Auth:** Username/password registration and login, bcrypt-compatible password hashing, JWT bearer sessions.
+- **Client:** Electron, React, TypeScript, TailwindCSS, dark gaming launcher UI.
+- **Server Emulator:** Node.js/TypeScript heartbeat publisher.
 
-## Required functions ⚠️
-Sigma spy will prompt you if your executor does not support it.
-Your executor must support these functions in order for it to function:
-- create_comm_channel
-- get_comm_channel
-- hookmetamethod
-- getrawmetatable
-- setreadonly
+## Master Server API
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/auth/register` | Create account. The first registered user is automatically `Admin`. |
+| `POST` | `/auth/login` | Login and receive `{ user, token }`. |
+| `GET` | `/servers` | Fetch online server list for clients. |
+| `POST` | `/servers/heartbeat` | Dedicated servers publish status and assets URL. |
+| `GET/PUT/DELETE` | `/admin/users` | Admin-only user manager. |
+| `GET/POST/PUT/DELETE` | `/admin/servers` | Admin-only server manager. |
+
+## Local development
+
+```bash
+npm install
+cp apps/master-server/.env.example apps/master-server/.env
+npm run prisma:migrate
+npm run dev:master
+npm run dev:dedicated
+npm run dev:client
+```
+
+The API listens on `http://localhost:4000` by default. The Electron launcher stores its API URL, selected GTA executable, downloaded server assets, and mock connection handoff under Electron's `userData` directory.
+
+## GTA 5 launch pipeline
+
+When a user clicks **Connect**, the Electron main process:
+
+1. Reads the selected server's `assets_url`.
+2. Checks local assets under `server_assets/{server_id}`.
+3. Uses HTTP `HEAD` metadata plus local manifest data to decide whether assets are current.
+4. Streams missing/outdated assets to disk and sends progress events to the React UI.
+5. Detects `GTA5.exe` from known Windows install paths or a manually selected path.
+6. Writes `connection.json` containing server IP, port, auth token, and asset root.
+7. Spawns the game with mock CLI handoff arguments.
+
+The native injection layer is intentionally stubbed. A production RageMP-like client would replace the CLI/file handoff with a signed native bootstrapper, C++ DLL injector, or sanctioned plugin interface that passes the connection payload into the game process.
+
+## Verification
+
+```bash
+npm run typecheck
+npm run build
+```
