@@ -1,0 +1,34 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  username      String   @unique
+  password_hash String
+  role          String   @default("User")
+  created_at    DateTime @default(now())
+}
+
+model Server {
+  id              String   @id @default(cuid())
+  server_name     String
+  ip_address      String
+  port            Int
+  status          String   @default("Offline")
+  current_players Int      @default(0)
+  max_players     Int
+  description     String   @default("")
+  assets_url      String
+  last_heartbeat  DateTime?
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  @@index([status])
+  @@unique([ip_address, port])
+}
